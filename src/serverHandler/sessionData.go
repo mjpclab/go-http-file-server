@@ -164,7 +164,7 @@ func getPathEntries(currDirRelPath, path string, tailSlash bool) (pathEntries []
 		} else if depth == pathDepth {
 			relPath = currDirRelPath
 		} else /*if depth == pathDepth+1*/ {
-			relPath = currDirRelPath + pathSegs[pathDepth] + "/"
+			relPath = currDirRelPath + url.PathEscape(pathSegs[pathDepth]) + "/"
 			if !tailSlash {
 				relPath = relPath[:len(relPath)-1]
 			}
@@ -262,7 +262,7 @@ func (h *aliasHandler) mergeAlias(
 
 func getCurrDirRelPath(reqPath, prefixReqPath string) string {
 	if len(reqPath) == 1 && len(prefixReqPath) > 1 && prefixReqPath[len(prefixReqPath)-1] != '/' {
-		return "./" + path.Base(prefixReqPath) + "/"
+		return "./" + url.PathEscape(path.Base(prefixReqPath)) + "/"
 	} else {
 		return "./"
 	}
@@ -272,7 +272,7 @@ func getSubItemPrefix(currDirRelPath, rawRequestPath string, tailSlash bool) str
 	if tailSlash {
 		return currDirRelPath
 	} else {
-		return currDirRelPath + path.Base(rawRequestPath) + "/"
+		return currDirRelPath + url.PathEscape(path.Base(rawRequestPath)) + "/"
 	}
 }
 
