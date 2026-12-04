@@ -17,20 +17,35 @@ cleanup
 # permission denied
 
 result=$(json_post -F 'file=@/dev/null;filename=denied.tmp' 'http://127.0.0.1:3003/2/?upload')
-assert "$result" '{"success":false} 400'
+assert "$result" '{"success":false} 403'
 [ -e "$fs"/uploaded/2/denied.tmp ] && fail "/2/denied.tmp should not be uploaded"
 
 result=$(json_post -d 'name=denied.tmp' 'http://127.0.0.1:3003/2/?mkdir')
-assert "$result" '{"success":false} 400'
+assert "$result" '{"success":false} 403'
 [ -e "$fs"/uploaded/2/denied.tmp ] && fail "/2/denied.tmp should not be created"
 
 echo -n 'uploaded/2/kept.tmp' > "$fs"/uploaded/2/kept.tmp
 result=$(json_post -d 'name=kept.tmp' 'http://127.0.0.1:3003/2/?delete')
-assert "$result" '{"success":false} 400'
+assert "$result" '{"success":false} 403'
 [ -e "$fs"/uploaded/2/kept.tmp ] || fail "/2/kept.tmp should not be deleted"
 
 status=$(curl_post_status -d 'name=denied.tmp' 'http://127.0.0.1:3003/2/?mkdir')
-assert "$status" '400'
+assert "$status" '403'
+
+# directory not found
+
+result=$(json_post -F 'file=@/dev/null;filename=x.tmp' 'http://127.0.0.1:3003/1/nodir/?upload')
+assert "$result" '{"success":false} 404'
+
+result=$(json_post -d 'name=x.tmp' 'http://127.0.0.1:3003/1/nodir/?mkdir')
+assert "$result" '{"success":false} 404'
+[ -e "$fs"/uploaded/1/nodir ] && fail "/1/nodir should not be created"
+
+status=$(curl_post_status -d 'name=x.tmp' 'http://127.0.0.1:3003/1/nodir/?delete')
+assert "$status" '404'
+
+result=$(curl -s -H 'accept: application/json' -w ' %{http_code}' 'http://127.0.0.1:3003/1/nodir/?mkdir')
+assert "$result" '{"success":false} 404'
 
 # method not allowed
 

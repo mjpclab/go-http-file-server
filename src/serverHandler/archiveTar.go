@@ -55,7 +55,7 @@ func writeTar(tw *tar.Writer, f *os.File, fInfo os.FileInfo, archivePath string)
 
 func (h *aliasHandler) tar(w http.ResponseWriter, r *http.Request, session *sessionContext, data *responseData) bool {
 	if !data.CanArchive {
-		data.Status = http.StatusBadRequest
+		data.Status = http.StatusForbidden
 		return false
 	}
 
@@ -87,7 +87,7 @@ func (h *aliasHandler) tar(w http.ResponseWriter, r *http.Request, session *sess
 
 func (h *aliasHandler) tgz(w http.ResponseWriter, r *http.Request, session *sessionContext, data *responseData) bool {
 	if !data.CanArchive {
-		data.Status = http.StatusBadRequest
+		data.Status = http.StatusForbidden
 		return false
 	}
 

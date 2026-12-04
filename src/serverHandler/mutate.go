@@ -36,6 +36,10 @@ func (h *aliasHandler) parseMutateNames(r *http.Request) (names []string, ok boo
 }
 
 func (h *aliasHandler) mutate(w http.ResponseWriter, r *http.Request, session *sessionContext, data *responseData) (outputted bool) {
+	if data.Status != http.StatusOK {
+		return failMutate(w, session, data, data.Status)
+	}
+
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
 		return failMutate(w, session, data, http.StatusMethodNotAllowed)
@@ -45,12 +49,12 @@ func (h *aliasHandler) mutate(w http.ResponseWriter, r *http.Request, session *s
 	switch {
 	case session.isUpload:
 		if !data.CanUpload {
-			return failMutate(w, session, data, http.StatusBadRequest)
+			return failMutate(w, session, data, http.StatusForbidden)
 		}
 		success = h.saveUploadFiles(data.AuthUserName, h.dir+session.aliasReqPath, data.CanMkdir, data.CanDelete, data.AliasSubItems, r)
 	case session.isMkdir:
 		if !data.CanMkdir {
-			return failMutate(w, session, data, http.StatusBadRequest)
+			return failMutate(w, session, data, http.StatusForbidden)
 		}
 		names, hasNames := h.parseMutateNames(r)
 		if !hasNames {
@@ -59,7 +63,7 @@ func (h *aliasHandler) mutate(w http.ResponseWriter, r *http.Request, session *s
 		success = h.mkdirs(data.AuthUserName, h.dir+session.aliasReqPath, names, data.AliasSubItems, r)
 	case session.isDelete:
 		if !data.CanDelete {
-			return failMutate(w, session, data, http.StatusBadRequest)
+			return failMutate(w, session, data, http.StatusForbidden)
 		}
 		names, hasNames := h.parseMutateNames(r)
 		if !hasNames {
