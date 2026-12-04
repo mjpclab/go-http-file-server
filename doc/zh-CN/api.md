@@ -37,6 +37,8 @@ Accept: application/json
 curl -H 'Accept: application/json' 'http://localhost/ghfs/'
 ```
 
+`subItems`中每一项的`url`为该项的地址，已进行百分号编码，相对于当前请求的URL。
+
 # 显示精简页面
 ```
 GET <path>?simple[&sort=key]
