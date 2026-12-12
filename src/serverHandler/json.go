@@ -3,6 +3,7 @@ package serverHandler
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"os"
 	"time"
 )
@@ -12,6 +13,7 @@ type jsonItem struct {
 	Name    string    `json:"name"`
 	Size    int64     `json:"size"`
 	ModTime time.Time `json:"modTime"`
+	Url     string    `json:"url,omitempty"`
 }
 
 type jsonResponseData struct {
@@ -48,8 +50,13 @@ func getJsonData(data *responseData) *jsonResponseData {
 	}
 
 	subItems = make([]*jsonItem, len(data.SubItems))
-	for i := range data.SubItems {
-		subItems[i] = getJsonItem(data.SubItems[i])
+	for i, info := range data.SubItems {
+		subItem := getJsonItem(info)
+		subItem.Url = data.SubItemPrefix + url.PathEscape(info.Name())
+		if info.IsDir() {
+			subItem.Url += "/"
+		}
+		subItems[i] = subItem
 	}
 
 	return &jsonResponseData{
