@@ -23,20 +23,26 @@ sysconfig="/etc/sysconfig/$prog"
 [ -f "$sysconfig" ] && . "$sysconfig"
 
 pidfile="/var/run/${prog}.pid"
+logdir="/var/log/${prog}"
 
 start() {
 	echo -n $"Starting $prog: "
 	setcap CAP_NET_BIND_SERVICE=+ep "$ghfs"
-	mkdir -p /var/log/ghfs/
-	runuser nobody -- "$ghfs" --config=/etc/ghfs.conf &
-	retval=$?
-	echo
-	if [ $retval -eq 0 ]; then
-		echo -n "$!" >"$pidfile"
+	mkdir -p "$logdir"
+	chown nobody "$logdir"
+	# background inside the inner shell, so $! is the server's own PID
+	pid=$(runuser -u nobody -- /bin/sh -c '"$0" "$@" >/dev/null & echo $!' "$ghfs" --config=/etc/ghfs.conf)
+	# give it a moment to fail on bad config
+	sleep 1
+	if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+		echo -n "$pid" >"$pidfile"
 		success
+		retval=0
 	else
 		failure
+		retval=1
 	fi
+	echo
 	return $retval
 }
 
@@ -54,7 +60,7 @@ restart() {
 }
 
 _status() {
-	status $prog
+	status -p "$pidfile" "$prog"
 }
 
 _status_q() {
