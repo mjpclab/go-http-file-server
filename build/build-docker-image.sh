@@ -10,7 +10,8 @@ tags=(
 	-t "ghcr.io/mjpclab/ghfs:$VERSION"
 )
 
-docker buildx create --name ghfs-builder --driver docker-container --bootstrap
+docker buildx inspect ghfs-builder >/dev/null 2>&1 ||
+	docker buildx create --name ghfs-builder --driver docker-container --bootstrap
 docker buildx use ghfs-builder
 
 docker buildx build \
