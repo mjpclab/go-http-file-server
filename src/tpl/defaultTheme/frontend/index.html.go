@@ -13,7 +13,6 @@ const DefaultTplStr = `
 </head>
 <body class="{{if .IsRoot}}root-dir{{else}}sub-dir{{end}}">
 {{$contextQueryString := .Context.QueryString -}}
-{{$SubItemPrefix := .SubItemPrefix -}}
 {{if not .IsSimple -}}
 <ol class="path-list" translate="no">
 	{{range .Paths -}}
