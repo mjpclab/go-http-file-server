@@ -329,6 +329,7 @@ func (h *aliasHandler) getSessionData(r *http.Request) (session *sessionContext,
 
 	reqPath := util.CleanUrlPath(vhostReqPath[len(h.url):])
 	fsPath := filepath.Clean(h.fs + reqPath)
+	withinHandlerRoot := util.HasFsPrefixDir(fsPath, h.fs)
 
 	rawQuery := r.URL.RawQuery
 
@@ -375,10 +376,13 @@ func (h *aliasHandler) getSessionData(r *http.Request) (session *sessionContext,
 	currDirRelPath := getCurrDirRelPath(vhostReqPath, prefixReqPath)
 	pathEntries, rootRelPath := getPathEntries(currDirRelPath, vhostReqPath, tailSlash)
 
-	file, item, _statErr := stat(fsPath, authSuccess && !h.emptyRoot)
+	file, item, _statErr := stat(fsPath, withinHandlerRoot && authSuccess && !h.emptyRoot)
 	if _statErr != nil {
 		errs = append(errs, _statErr)
 		status = getStatusByErr(_statErr)
+	}
+	if !withinHandlerRoot {
+		status = http.StatusBadRequest
 	}
 
 	redirectAction := noRedirect
