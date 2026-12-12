@@ -1,6 +1,7 @@
 package util
 
 import (
+	"os"
 	"path"
 	"strings"
 )
@@ -8,6 +9,10 @@ import (
 func CleanUrlPath(urlPath string) string {
 	if len(urlPath) == 0 {
 		return "/"
+	}
+
+	if os.PathSeparator == '\\' {
+		urlPath = strings.Replace(urlPath, "\\", "/", -1)
 	}
 
 	if urlPath[0] != '/' {
