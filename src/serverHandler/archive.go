@@ -49,7 +49,7 @@ func matchSelection(info os.FileInfo, selections []string) (match bool, childSel
 func (h *aliasHandler) visitTreeNode(
 	r *http.Request,
 	urlPath, fsPath, relPath string,
-	statNode bool,
+	statNode, isVirtualNode bool,
 	childSelections []string,
 	archiveCallback archiveCallback,
 ) {
@@ -72,7 +72,7 @@ func (h *aliasHandler) visitTreeNode(
 			}
 
 			if h.logError(err) {
-				if os.IsExist(err) {
+				if !isVirtualNode || !os.IsNotExist(err) {
 					return err
 				}
 				fInfo = createPlaceholderFileInfo(path.Base(fsPath), true) // prefix path for alias
@@ -122,9 +122,9 @@ func (h *aliasHandler) visitTreeNode(
 			childRelPath := relPath + childPath
 
 			if childAlias, hasChildAlias := h.aliases.byUrlPath(childRawReqPath); hasChildAlias {
-				h.visitTreeNode(r, childRawReqPath, childAlias.dir, childRelPath, true, childChildSelections, archiveCallback)
+				h.visitTreeNode(r, childRawReqPath, childAlias.dir, childRelPath, true, isVirtual(childInfo), childChildSelections, archiveCallback)
 			} else {
-				h.visitTreeNode(r, childRawReqPath, childFsPath, childRelPath, statNode, childChildSelections, archiveCallback)
+				h.visitTreeNode(r, childRawReqPath, childFsPath, childRelPath, statNode, isVirtual(childInfo), childChildSelections, archiveCallback)
 			}
 		}
 	}
@@ -151,6 +151,7 @@ func (h *aliasHandler) archiveFiles(
 		session.fsPath,
 		"",
 		data.Item != nil, // not empty root
+		false,
 		selections,
 		func(f *os.File, fInfo os.FileInfo, relPath string) error {
 			h.logArchive(session.outFileName, relPath, r)

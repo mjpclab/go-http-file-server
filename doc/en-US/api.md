@@ -37,6 +37,8 @@ Example:
 curl -H 'Accept: application/json' 'http://localhost/ghfs/'
 ```
 
+Each entry in `subItems` has a `url`, percent-encoded and relative to the requested URL.
+
 # Render page in simple mode
 ```
 GET <path>?simple[&sort=key]

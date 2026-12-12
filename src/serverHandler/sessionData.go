@@ -165,7 +165,7 @@ func getPathEntries(currDirRelPath, path string, tailSlash bool) (pathEntries []
 		} else if depth == pathDepth {
 			relPath = currDirRelPath
 		} else /*if depth == pathDepth+1*/ {
-			relPath = currDirRelPath + pathSegs[pathDepth] + "/"
+			relPath = currDirRelPath + shimgo.Net_Url_PathEscape(pathSegs[pathDepth]) + "/"
 			if !tailSlash {
 				relPath = relPath[:len(relPath)-1]
 			}
@@ -263,7 +263,7 @@ func (h *aliasHandler) mergeAlias(
 
 func getCurrDirRelPath(reqPath, prefixReqPath string) string {
 	if len(reqPath) == 1 && len(prefixReqPath) > 1 && prefixReqPath[len(prefixReqPath)-1] != '/' {
-		return "./" + path.Base(prefixReqPath) + "/"
+		return "./" + shimgo.Net_Url_PathEscape(path.Base(prefixReqPath)) + "/"
 	} else {
 		return "./"
 	}
@@ -273,7 +273,7 @@ func getSubItemPrefix(currDirRelPath, rawRequestPath string, tailSlash bool) str
 	if tailSlash {
 		return currDirRelPath
 	} else {
-		return currDirRelPath + path.Base(rawRequestPath) + "/"
+		return currDirRelPath + shimgo.Net_Url_PathEscape(path.Base(rawRequestPath)) + "/"
 	}
 }
 
@@ -376,6 +376,7 @@ func (h *aliasHandler) getSessionData(r *http.Request) (session *sessionContext,
 
 	reqPath := util.CleanUrlPath(vhostReqPath[len(h.url):])
 	fsPath := filepath.Clean(h.dir + reqPath)
+	withinHandlerRoot := util.HasFsPrefixDir(fsPath, h.dir)
 
 	query := r.URL.Query()
 	queryPrefix := getQueryPrefix(r.URL.RawQuery)
@@ -401,10 +402,13 @@ func (h *aliasHandler) getSessionData(r *http.Request) (session *sessionContext,
 	currDirRelPath := getCurrDirRelPath(vhostReqPath, prefixReqPath)
 	pathEntries, rootRelPath := getPathEntries(currDirRelPath, vhostReqPath, tailSlash)
 
-	file, item, _statErr := stat(fsPath, authSuccess && !h.emptyRoot)
+	file, item, _statErr := stat(fsPath, withinHandlerRoot && authSuccess && !h.emptyRoot)
 	if _statErr != nil {
 		errs = append(errs, _statErr)
 		status = getStatusByErr(_statErr)
+	}
+	if !withinHandlerRoot {
+		status = http.StatusBadRequest
 	}
 
 	redirectAction := noRedirect

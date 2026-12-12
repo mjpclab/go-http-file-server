@@ -39,7 +39,7 @@ func writeZip(zw *zip.Writer, f *os.File, fInfo os.FileInfo, archivePath string)
 
 func (h *aliasHandler) zip(w http.ResponseWriter, r *http.Request, session *sessionContext, data *responseData) bool {
 	if !data.CanArchive {
-		data.Status = http.StatusBadRequest
+		data.Status = http.StatusForbidden
 		return false
 	}
 
