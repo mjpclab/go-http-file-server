@@ -315,6 +315,7 @@ func (h *aliasHandler) getResponseData(r *http.Request) (data *responseData, fsP
 
 	reqPath := util.CleanUrlPath(rawReqPath[len(h.aliasPrefix):])
 	reqFsPath := filepath.Clean(h.root + reqPath)
+	withinHandlerRoot := util.HasFsPrefixDir(reqFsPath, h.root)
 
 	rawQuery := r.URL.RawQuery
 
@@ -362,10 +363,13 @@ func (h *aliasHandler) getResponseData(r *http.Request) (data *responseData, fsP
 	currDirRelPath := getCurrDirRelPath(rawReqPath, prefixReqPath)
 	pathEntries, rootRelPath := getPathEntries(currDirRelPath, rawReqPath, tailSlash)
 
-	file, item, _statErr := stat(reqFsPath, authSuccess && !h.emptyRoot)
+	file, item, _statErr := stat(reqFsPath, withinHandlerRoot && authSuccess && !h.emptyRoot)
 	if _statErr != nil {
 		errs = append(errs, _statErr)
 		status = getStatusByErr(_statErr)
+	}
+	if !withinHandlerRoot {
+		status = http.StatusBadRequest
 	}
 
 	needDirSlashRedirect := h.forceDirSlash > 0 && prefixReqPath[len(prefixReqPath)-1] != '/' && item != nil && item.IsDir()
